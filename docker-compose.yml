@@ -1,0 +1,74 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: souljah_db
+    environment:
+      POSTGRES_DB: soul_store
+      POSTGRES_USER: soul_user
+      POSTGRES_PASSWORD: soul_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - store_network
+    restart: unless-stopped
+
+  backend1:
+    build: ./backend
+    container_name: souljah_backend1
+    depends_on:
+      - db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/soul_store
+      SPRING_DATASOURCE_USERNAME: soul_user
+      SPRING_DATASOURCE_PASSWORD: soul_pass
+      TELEGRAM_PYTHON_SERVICE_URL: http://telegram_service:8000
+    networks:
+      - store_network
+    restart: unless-stopped
+
+  backend2:
+    build: ./backend
+    container_name: souljah_backend2
+    depends_on:
+      - db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/soul_store
+      SPRING_DATASOURCE_USERNAME: soul_user
+      SPRING_DATASOURCE_PASSWORD: soul_pass
+      TELEGRAM_PYTHON_SERVICE_URL: http://telegram_service:8000
+    networks:
+      - store_network
+    restart: unless-stopped
+
+  telegram_service:
+    build: ./telegram_service
+    container_name: souljah_telegram
+    ports:
+      - "8000:8000"
+    environment:
+      TELEGRAM_BOT_TOKEN: "8630158735:AAEG3UYNCHfHyZ-A8zPMoAMxj3iYRl9_tIY"
+      TELEGRAM_ADMIN_CHAT_ID: "1983267329"
+    networks:
+      - store_network
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: souljah_nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+    depends_on:
+      - backend1
+      - backend2
+    networks:
+      - store_network
+    restart: unless-stopped
+
+networks:
+  store_network:
+
+volumes:
+  postgres_data:
